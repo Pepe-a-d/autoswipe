@@ -25,74 +25,124 @@ function topLikes(person: PersonState): string[] {
 }
 
 export function Profile(p: Props) {
-  const [done, setDone] = useState<string | null>(null);
+  const [done, setDone] = useState<{ where: 'taste' | 'motion'; text: string } | null>(null);
+  const [confirmReset, setConfirmReset] = useState(false);
   const likes = topLikes(p.person);
+  const { likes: nLikes, nopes } = p.person.taste;
   return (
-    <section className="panel">
-      <h2>Hola, {p.name}</h2>
+    <section className="panel profile">
+      <h1 className="panel-title">Perfil de {p.name}</h1>
 
-      <div className="box">
-        <h3>Orden según tus gustos</h3>
-        <p className="muted">
-          {p.person.taste.likes + p.person.taste.nopes === 0
-            ? 'Todavía no has deslizado nada. Cuantos más coches deslices, mejor sale el orden.'
-            : `Llevas ${p.person.taste.likes} me gusta y ${p.person.taste.nopes} descartes.`}
-        </p>
-        {likes.length > 0 && <p>Te tira: {likes.join(', ')}</p>}
-        <button
-          className="btn btn-ghost"
-          onClick={() => {
-            p.onResetTaste();
-            setDone('Gustos reiniciados: el orden vuelve a empezar de cero.');
-          }}
-        >
-          Reiniciar mis gustos
-        </button>
-        <button
-          className="btn btn-ghost"
-          onClick={() => {
-            p.onResetSeen();
-            setDone('Los coches descartados vuelven a salir.');
-          }}
-        >
-          Repasar descartados
-        </button>
-        {done && <p role="status" className="ok">{done}</p>}
-      </div>
+      <section className="group-block" aria-labelledby="pf-taste">
+        <h2 id="pf-taste">Tus gustos</h2>
+        {nLikes + nopes === 0 ? (
+          <p className="muted">Aún no has deslizado nada. Cuantos más coches deslices, mejor sale el orden.</p>
+        ) : (
+          <>
+            <p className="stats">
+              <span>
+                <b>{nLikes}</b> me gusta
+              </span>
+              <span>
+                <b>{nopes}</b> descartes
+              </span>
+            </p>
+            {likes.length > 0 && <p className="muted">Te salen antes: {likes.join(', ')}.</p>}
+          </>
+        )}
+        {nLikes + nopes > 0 && (
+          <div className="stack-actions">
+            {nopes > 0 && (
+              <button
+                className="btn btn-ghost"
+                onClick={() => {
+                  p.onResetSeen();
+                  setDone({ where: 'taste', text: 'Los coches descartados vuelven a salir.' });
+                }}
+              >
+                Repasar descartados
+              </button>
+            )}
+            {!confirmReset ? (
+              <button className="btn btn-quiet btn-danger" onClick={() => setConfirmReset(true)}>
+                Reiniciar mis gustos
+              </button>
+            ) : (
+              <div className="confirm" role="group" aria-label="Confirmar reinicio de gustos">
+                <p>El orden volverá a empezar de cero. Tus favoritos no se borran.</p>
+                <div className="row">
+                  <button className="btn btn-ghost" onClick={() => setConfirmReset(false)}>
+                    Cancelar
+                  </button>
+                  <button
+                    className="btn btn-danger-solid"
+                    onClick={() => {
+                      p.onResetTaste();
+                      setConfirmReset(false);
+                      setDone({ where: 'taste', text: 'Gustos reiniciados: el orden vuelve a empezar de cero.' });
+                    }}
+                  >
+                    Sí, reiniciar
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+        {done?.where === 'taste' && (
+          <p role="status" className="ok">
+            {done.text}
+          </p>
+        )}
+      </section>
 
-      <div className="box">
-        <h3>Cambiar de persona</h3>
+      <section className="group-block" aria-labelledby="pf-who">
+        <h2 id="pf-who">Cambiar de persona</h2>
         <PersonPicker compact names={p.names} current={p.name} onPick={p.onSwitch} />
-      </div>
+      </section>
 
-      <div className="box">
-        <h3>Efecto 3D</h3>
+      <section className="group-block" aria-labelledby="pf-3d">
+        <h2 id="pf-3d">Efecto 3D</h2>
         <p className="muted">
           {p.motionNeeded
             ? 'En iPhone hay que dar permiso para usar el sensor de movimiento. Sin permiso, el efecto sigue a tu dedo.'
             : 'Inclina el móvil para mover la tarjeta. Si tu móvil no tiene sensor, el efecto sigue a tu dedo.'}
         </p>
-        {p.motionNeeded && (
-          <button
-            className="btn btn-ghost"
-            onClick={async () => setDone((await p.onRequestMotion()) ? 'Sensor de movimiento activado.' : 'Sin permiso: el efecto seguirá a tu dedo.')}
-          >
-            Activar sensor de movimiento
+        <div className="stack-actions">
+          {p.motionNeeded && (
+            <button
+              className="btn btn-ghost"
+              onClick={async () =>
+                setDone({
+                  where: 'motion',
+                  text: (await p.onRequestMotion())
+                    ? 'Sensor de movimiento activado.'
+                    : 'Sin permiso: el efecto seguirá a tu dedo.',
+                })
+              }
+            >
+              Activar sensor de movimiento
+            </button>
+          )}
+          <button className="btn btn-ghost" onClick={p.onShowWelcome}>
+            Ver la bienvenida otra vez
           </button>
+        </div>
+        {done?.where === 'motion' && (
+          <p role="status" className="ok">
+            {done.text}
+          </p>
         )}
-        <button className="btn btn-ghost" onClick={p.onShowWelcome}>
-          Ver la bienvenida otra vez
-        </button>
-      </div>
+      </section>
 
-      <div className="box">
-        <h3>Datos</h3>
+      <section className="group-block" aria-labelledby="pf-data">
+        <h2 id="pf-data">Datos</h2>
         <p className="muted">
           Fuente: {p.sourceLabel}.
           {p.isExample && ' Los coches marcados como «Ejemplo» son inventados; no son anuncios de AutoScout24.'}
         </p>
         <p className="muted">Tus favoritos se guardan solo en este móvil.</p>
-      </div>
+      </section>
     </section>
   );
 }

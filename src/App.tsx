@@ -20,6 +20,7 @@ import { Profile } from './components/Profile';
 import { PersonPicker } from './components/PersonPicker';
 import { WELCOME_KEY, Welcome } from './components/Welcome';
 import { motionPermissionNeeded, requestMotionPermission } from './ui/tilt';
+import { IconCards, IconHeart, IconRetry, IconSliders, IconUser, IconWifiOff } from './components/Icons';
 
 type Tab = 'deck' | 'favs' | 'filters' | 'me';
 
@@ -41,6 +42,7 @@ export function App({ source = defaultSource, storage = browserStorage() }: Prop
   const [tab, setTab] = useState<Tab>('deck');
   const [cars, setCars] = useState<Car[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0); // sube al pulsar «Reintentar»
   const person = currentPerson(state);
   const options = useMemo(() => source.options(), [source]);
   const [welcomeDone, setWelcomeDone] = useState(() => storage?.getItem(WELCOME_KEY) === '1');
@@ -65,11 +67,11 @@ export function App({ source = defaultSource, storage = browserStorage() }: Prop
     source
       .loadCars(filters)
       .then((c) => alive && setCars(c))
-      .catch(() => alive && setError('No se han podido cargar los coches. Prueba otra vez en un rato.'));
+      .catch(() => alive && setError('Revisa la conexión del móvil y vuelve a intentarlo.'));
     return () => {
       alive = false;
     };
-  }, [source, filters]);
+  }, [source, filters, attempt]);
 
   if (!welcomeDone)
     return (
@@ -87,36 +89,67 @@ export function App({ source = defaultSource, storage = browserStorage() }: Prop
 
   const nFilters = countActiveFilters(person.filters);
 
+  const tabs: {
+    id: Tab;
+    label: string;
+    count?: number;
+    Icon: typeof IconCards;
+  }[] = [
+    { id: 'deck', label: 'Deslizar', Icon: IconCards },
+    {
+      id: 'favs',
+      label: 'Favoritos',
+      count: person.favorites.length,
+      Icon: IconHeart,
+    },
+    { id: 'filters', label: 'Filtros', count: nFilters, Icon: IconSliders },
+    { id: 'me', label: 'Perfil', Icon: IconUser },
+  ];
+
   return (
     <div className="app">
       <header className="top">
         <span className="brand">AutoSwipe</span>
-        <button className="who" onClick={() => setTab('me')} aria-label="Perfil">
-          {state.current}
+        <button className="who" onClick={() => setTab('me')} aria-label={`Perfil de ${state.current}`}>
+          <IconUser className="who-icon" />
+          <span className="who-name">{state.current}</span>
         </button>
       </header>
       {source.isExample && (
         <p className="example-banner" role="note">
-          Datos de ejemplo · estos coches no existen
+          Datos de ejemplo: estos coches no existen
         </p>
       )}
 
       <main className="content">
-        {error && <div className="empty">{error}</div>}
-        {!error && tab === 'deck' && (
-          <Deck
-            cars={cars}
-            person={person}
-            onSwipe={(car, dir) => setState((s) => recordSwipe(s, car, dir))}
-            onResetSeen={() => setState(resetSeen)}
-            onOpenFilters={() => setTab('filters')}
-          />
-        )}
+        {tab === 'deck' &&
+          (error ? (
+            <div className="empty" role="alert">
+              <IconWifiOff className="empty-icon" />
+              <h2>No se han podido cargar los coches</h2>
+              <p>{error}</p>
+              <div className="empty-actions">
+                <button className="btn" onClick={() => setAttempt((n) => n + 1)}>
+                  <IconRetry className="btn-icon" />
+                  Reintentar
+                </button>
+              </div>
+            </div>
+          ) : (
+            <Deck
+              cars={cars}
+              person={person}
+              onSwipe={(car, dir) => setState((s) => recordSwipe(s, car, dir))}
+              onResetSeen={() => setState(resetSeen)}
+              onOpenFilters={() => setTab('filters')}
+            />
+          ))}
         {tab === 'favs' && (
           <Favorites
             name={state.current}
             favorites={person.favorites}
             onRemove={(id) => setState((s) => removeFavorite(s, id))}
+            onGoSwipe={() => setTab('deck')}
           />
         )}
         {tab === 'filters' && (
@@ -152,18 +185,20 @@ export function App({ source = defaultSource, storage = browserStorage() }: Prop
       </main>
 
       <nav className="tabs" aria-label="Secciones">
-        <button className={tab === 'deck' ? 'on' : ''} onClick={() => setTab('deck')}>
-          Deslizar
-        </button>
-        <button className={tab === 'favs' ? 'on' : ''} onClick={() => setTab('favs')}>
-          Favoritos{person.favorites.length ? ` (${person.favorites.length})` : ''}
-        </button>
-        <button className={tab === 'filters' ? 'on' : ''} onClick={() => setTab('filters')}>
-          Filtros{nFilters ? ` (${nFilters})` : ''}
-        </button>
-        <button className={tab === 'me' ? 'on' : ''} onClick={() => setTab('me')}>
-          Perfil
-        </button>
+        {tabs.map(({ id, label, count, Icon }) => (
+          <button
+            key={id}
+            className={tab === id ? 'on' : ''}
+            aria-current={tab === id ? 'page' : undefined}
+            onClick={() => setTab(id)}
+          >
+            <Icon className="tab-icon" />
+            <span>
+              {label}
+              {count ? <b className="tab-count"> {count}</b> : null}
+            </span>
+          </button>
+        ))}
       </nav>
     </div>
   );

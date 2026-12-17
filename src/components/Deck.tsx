@@ -7,6 +7,7 @@ import { animate, dragProgress, easeInOutCubic, easeOutBack, easeOutCubic, waveP
 import { CarFace } from './CarFace';
 import { Fan, Thumbs } from './Stack';
 import { WORDS } from '../ui/words';
+import { IconCards, IconHeart, IconSliders, IconX } from './Icons';
 import { prefersReducedMotion as reducedMotion, useTilt } from '../ui/tilt';
 
 interface Props {
@@ -109,11 +110,18 @@ export function Deck({ cars, person, onSwipe, onResetSeen, onOpenFilters }: Prop
     const st = s.current;
     st.stop?.();
     const reduced = reducedMotion();
-    st.stop = animate(st.t, 0, reduced ? 140 : 520, reduced ? easeOutCubic : easeOutBack, (v) => paint(st.dir, v), () => {
-      paint(st.dir, 0);
-      st.busy = false;
-      st.stop = null;
-    });
+    st.stop = animate(
+      st.t,
+      0,
+      reduced ? 140 : 520,
+      reduced ? easeOutCubic : easeOutBack,
+      (v) => paint(st.dir, v),
+      () => {
+        paint(st.dir, 0);
+        st.busy = false;
+        st.stop = null;
+      },
+    );
   }, [paint]);
 
   const commit = useCallback(
@@ -124,11 +132,18 @@ export function Deck({ cars, person, onSwipe, onResetSeen, onOpenFilters }: Prop
       st.busy = true;
       st.stop?.();
       const reduced = reducedMotion();
-      st.stop = animate(st.t, 1, reduced ? 160 : ms, ease, (v) => paint(dir, v), () => {
-        st.stop = null;
-        // Se guarda el gusto/descarte. Cuando React pinte el coche siguiente, se limpia la ola.
-        latest.current.onSwipe(car, dir);
-      });
+      st.stop = animate(
+        st.t,
+        1,
+        reduced ? 160 : ms,
+        ease,
+        (v) => paint(dir, v),
+        () => {
+          st.stop = null;
+          // Se guarda el gusto/descarte. Cuando React pinte el coche siguiente, se limpia la ola.
+          latest.current.onSwipe(car, dir);
+        },
+      );
     },
     [paint],
   );
@@ -230,34 +245,57 @@ export function Deck({ cars, person, onSwipe, onResetSeen, onOpenFilters }: Prop
     finishBack();
   };
 
-  if (!cars) return <div className="empty">Cargando coches…</div>;
+  if (!cars)
+    return (
+      <div className="deck deck-loading" role="status" aria-label="Cargando coches">
+        <div className="stage">
+          <div className="card card-skeleton" aria-hidden="true">
+            <div className="photo" />
+            <div className="card-body">
+              <i className="sk sk-title" />
+              <i className="sk sk-facts" />
+              <i className="sk sk-place" />
+            </div>
+          </div>
+        </div>
+        <p className="loading-text">Cargando coches…</p>
+      </div>
+    );
 
   if (cars.length === 0)
     return (
       <div className="empty">
+        <IconSliders className="empty-icon" />
         <h2>Ningún coche cumple tus filtros</h2>
-        <button className="btn" onClick={onOpenFilters}>
-          Cambiar filtros
-        </button>
+        <p>Prueba a subir el precio máximo o a quitar alguna marca o zona.</p>
+        <div className="empty-actions">
+          <button className="btn" onClick={onOpenFilters}>
+            Cambiar filtros
+          </button>
+        </div>
       </div>
     );
 
   if (!top)
     return (
       <div className="empty">
+        <IconCards className="empty-icon" />
         <h2>Los has visto todos</h2>
-        <p>Cambia los filtros o vuelve a repasar los que descartaste.</p>
-        <button className="btn" onClick={onResetSeen}>
-          Repasar descartados
-        </button>
-        <button className="btn btn-ghost" onClick={onOpenFilters}>
-          Cambiar filtros
-        </button>
+        <p>Vuelve a repasar los que descartaste o cambia los filtros para ver otros.</p>
+        <div className="empty-actions">
+          <button className="btn" onClick={onResetSeen}>
+            Repasar descartados
+          </button>
+          <button className="btn btn-ghost" onClick={onOpenFilters}>
+            Cambiar filtros
+          </button>
+        </div>
       </div>
     );
 
   return (
     <div className="deck" ref={rootRef}>
+      <h1 className="sr-only">Coches para deslizar</h1>
       <div className="stage">
         <Fan upcoming={remaining.slice(1, 5)} sideOf={sideOf} />
         <div
@@ -298,15 +336,13 @@ export function Deck({ cars, person, onSwipe, onResetSeen, onOpenFilters }: Prop
       <Thumbs cars={thumbs} currentId={top.id} />
       <div className="actions">
         <button className="round round-nope" aria-label="Descartar" onClick={() => trigger('nope')}>
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M6 6l12 12M18 6L6 18" />
-          </svg>
+          <IconX />
         </button>
-        <span className="remaining">Quedan {remaining.length}</span>
+        <span className="remaining" aria-live="polite">
+          <b>{remaining.length}</b> por ver
+        </span>
         <button className="round round-like" aria-label="Me gusta" onClick={() => trigger('like')}>
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" />
-          </svg>
+          <IconHeart />
         </button>
       </div>
     </div>

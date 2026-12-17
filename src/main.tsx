@@ -1,11 +1,24 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+import { carSource, type CarSource } from './data/source';
 import './styles.css';
+
+/**
+ * Solo al programar (npm run dev): ?estado=cargando o ?estado=error
+ * enseñan esas pantallas para revisarlas. En la app publicada no existe.
+ */
+function devSource(): CarSource {
+  if (!import.meta.env.DEV) return carSource;
+  const estado = new URLSearchParams(location.search).get('estado');
+  if (estado === 'cargando') return { ...carSource, loadCars: () => new Promise(() => {}) };
+  if (estado === 'error') return { ...carSource, loadCars: () => Promise.reject(new Error('prueba')) };
+  return carSource;
+}
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <App source={devSource()} />
   </StrictMode>,
 );
 

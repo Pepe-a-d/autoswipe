@@ -20,11 +20,25 @@ interface Page {
   art: ReactNode;
 }
 
+/** Una tarjeta con un coche y la ola entrando por la izquierda: lo mismo que verás al deslizar. */
 const ArtSwipe = () => (
   <svg viewBox="0 0 200 160" className="welcome-art" aria-hidden="true">
-    <rect x="62" y="14" width="76" height="112" rx="12" fill="currentColor" opacity=".9" />
-    <path d="M44 70 L22 70 M30 60 L20 70 L30 80" stroke="currentColor" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-    <path d="M156 70 L178 70 M170 60 L180 70 L170 80" stroke="currentColor" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+    <rect x="58" y="10" width="84" height="120" rx="12" fill="currentColor" />
+    <rect x="64" y="16" width="72" height="72" rx="8" fill="#f7f4ee" />
+    <path d="M71 67v-7c0-3 2-5 5-5.5l9-1.5 8-8h17l10 8.5 6 1c3 .5 5 2.5 5 5.5v7.5z" fill="currentColor" />
+    <circle cx="84" cy="68" r="6.5" fill="currentColor" stroke="#f7f4ee" strokeWidth="2.5" />
+    <circle cx="116" cy="68" r="6.5" fill="currentColor" stroke="#f7f4ee" strokeWidth="2.5" />
+    <rect x="66" y="96" width="44" height="7" rx="3.5" fill="#f7f4ee" opacity=".85" />
+    <rect x="66" y="110" width="30" height="6" rx="3" fill="#f7f4ee" opacity=".5" />
+    <path d="M58 22c22 14 26 30 26 48s-6 34-26 48z" fill="#f7f4ee" opacity=".35" />
+    <path
+      d="M40 70H18M26 61l-9 9 9 9M160 70h22M174 61l9 9-9 9"
+      stroke="currentColor"
+      strokeWidth="6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      fill="none"
+    />
   </svg>
 );
 const ArtFilters = () => (
@@ -54,14 +68,14 @@ const PAGES: Page[] = [
   {
     title: 'Filtra',
     text: 'Precio, marca, año, km, combustible y zona. Solo verás lo que buscas, ordenado según lo que te gusta.',
-    bg: '#1f8a5b',
+    bg: '#17734b',
     fg: '#f7f4ee',
     art: <ArtFilters />,
   },
   {
     title: 'Guarda',
     text: 'Cada persona tiene su lista de favoritos. La flecha de la tarjeta abre el anuncio en AutoScout24.',
-    bg: '#c8412f',
+    bg: '#b0392a',
     fg: '#f7f4ee',
     art: <ArtFavs />,
   },
@@ -76,8 +90,8 @@ interface Props {
 function PageView({ page, index }: { page: Page; index: number }) {
   return (
     <div className="welcome-page" style={{ background: page.bg, color: page.fg }}>
-      <span className="welcome-step">
-        {index + 1} / {PAGES.length}
+      <span className="sr-only">
+        Paso {index + 1} de {PAGES.length}
       </span>
       {page.art}
       <h1>{page.title}</h1>
@@ -93,7 +107,15 @@ export function Welcome({ onDone, motionNeeded, onRequestMotion }: Props) {
   const boxRef = useRef<HTMLDivElement>(null);
   const waveRef = useRef<HTMLDivElement>(null);
   const edgeRef = useRef<SVGPathElement>(null);
-  const s = useRef({ t: 0, cy: 300, w: 375, h: 700, busy: false, x0: null as number | null, stop: null as null | (() => void) });
+  const s = useRef({
+    t: 0,
+    cy: 300,
+    w: 375,
+    h: 700,
+    busy: false,
+    x0: null as number | null,
+    stop: null as null | (() => void),
+  });
 
   const paint = useCallback(
     (to: number | null, t: number) => {
@@ -144,11 +166,18 @@ export function Welcome({ onDone, motionNeeded, onRequestMotion }: Props) {
       st.busy = true;
       setTarget(to);
       st.stop?.();
-      st.stop = animate(from, 1, prefersReducedMotion() ? 180 : ms, ease, (v) => paint(to, v), () => {
-        st.stop = null;
-        setIndex(to);
-        setTarget(null);
-      });
+      st.stop = animate(
+        from,
+        1,
+        prefersReducedMotion() ? 180 : ms,
+        ease,
+        (v) => paint(to, v),
+        () => {
+          st.stop = null;
+          setIndex(to);
+          setTarget(null);
+        },
+      );
     },
     [paint],
   );
@@ -189,18 +218,32 @@ export function Welcome({ onDone, motionNeeded, onRequestMotion }: Props) {
     if (p >= COMMIT_AT) go(to, p, 320, easeOutCubic);
     else {
       st.busy = true;
-      st.stop = animate(p, 0, 480, easeOutBack, (v) => paint(to, v), () => {
-        paint(null, 0);
-        setTarget(null);
-        st.busy = false;
-      });
+      st.stop = animate(
+        p,
+        0,
+        480,
+        easeOutBack,
+        (v) => paint(to, v),
+        () => {
+          paint(null, 0);
+          setTarget(null);
+          st.busy = false;
+        },
+      );
     }
   };
 
   const last = index === PAGES.length - 1;
 
   return (
-    <div className="welcome" ref={boxRef} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => paint(null, 0)}>
+    <div
+      className={`welcome${last && motionNeeded ? ' has-motion' : ''}`}
+      ref={boxRef}
+      onPointerDown={down}
+      onPointerMove={move}
+      onPointerUp={up}
+      onPointerCancel={() => paint(null, 0)}
+    >
       <PageView page={PAGES[index]} index={index} />
       <div className="welcome-wave" ref={waveRef} aria-hidden="true">
         {target != null && <PageView page={PAGES[target]} index={target} />}
@@ -209,19 +252,23 @@ export function Welcome({ onDone, motionNeeded, onRequestMotion }: Props) {
         <path ref={edgeRef} d="" />
       </svg>
       <div className="welcome-actions" style={{ color: PAGES[index].fg }} onPointerDown={(e) => e.stopPropagation()}>
-        {last && motionNeeded && motion !== 'ok' && (
-          <button
-            className="welcome-motion"
-            onClick={async () => setMotion((await onRequestMotion()) ? 'ok' : 'no')}
-          >
-            {motion === 'no' ? 'Sin permiso: el efecto 3D seguirá a tu dedo' : 'Activar efecto 3D al inclinar el móvil'}
+        {last && motionNeeded && motion === 'idle' && (
+          <button className="welcome-motion" onClick={async () => setMotion((await onRequestMotion()) ? 'ok' : 'no')}>
+            Activar efecto 3D al inclinar el móvil
           </button>
         )}
+        {last && motion !== 'idle' && (
+          <p className="welcome-motion-done" role="status">
+            {motion === 'ok' ? 'Efecto 3D activado: inclina el móvil.' : 'Sin permiso: el efecto 3D seguirá a tu dedo.'}
+          </p>
+        )}
         <div className="welcome-row">
-          {!last && (
+          {!last ? (
             <button className="welcome-skip" onClick={onDone}>
               Saltar
             </button>
+          ) : (
+            <span className="welcome-skip" aria-hidden="true" />
           )}
           <span className="dots" aria-hidden="true">
             {PAGES.map((_, i) => (

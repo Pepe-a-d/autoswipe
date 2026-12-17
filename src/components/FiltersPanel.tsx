@@ -14,7 +14,12 @@ const toNum = (v: string): number | null => {
   return v.trim() === '' || Number.isNaN(n) ? null : n;
 };
 
-function NumField(props: { label: string; value: number | null; onChange: (v: number | null) => void; placeholder: string }) {
+function NumField(props: {
+  label: string;
+  value: number | null;
+  onChange: (v: number | null) => void;
+  placeholder: string;
+}) {
   return (
     <label className="field">
       <span>{props.label}</span>
@@ -29,13 +34,25 @@ function NumField(props: { label: string; value: number | null; onChange: (v: nu
   );
 }
 
-function Chips<T extends string>(props: { legend: string; all: readonly T[]; selected: T[]; onChange: (v: T[]) => void }) {
+function Chips<T extends string>(props: {
+  legend: string;
+  /** «todos» o «todas», para que concuerde con la palabra de la leyenda */
+  allWord: 'todos' | 'todas';
+  all: readonly T[];
+  selected: T[];
+  onChange: (v: T[]) => void;
+}) {
   const toggle = (v: T) =>
     props.onChange(props.selected.includes(v) ? props.selected.filter((x) => x !== v) : [...props.selected, v]);
   return (
     <fieldset className="chips">
       <legend>
-        {props.legend} <small>{props.selected.length ? `${props.selected.length} elegidas` : 'todas'}</small>
+        {props.legend}{' '}
+        <small>
+          {props.selected.length
+            ? `${props.selected.length} ${props.allWord === 'todos' ? 'elegidos' : 'elegidas'}`
+            : props.allWord}
+        </small>
       </legend>
       {props.all.map((v) => (
         <button
@@ -64,21 +81,48 @@ export function FiltersPanel({ filters, makes, regions, onApply }: Props) {
         onApply(f);
       }}
     >
-      <h2>Filtros</h2>
+      <h1 className="panel-title">Filtros</h1>
+      <fieldset className="group">
+        <legend>Precio</legend>
+        <div className="row">
+          <NumField
+            label="Desde (€)"
+            placeholder="Cualquiera"
+            value={f.priceMin}
+            onChange={(v) => set('priceMin', v)}
+          />
+          <NumField
+            label="Hasta (€)"
+            placeholder="Sin límite"
+            value={f.priceMax}
+            onChange={(v) => set('priceMax', v)}
+          />
+        </div>
+      </fieldset>
+      <fieldset className="group">
+        <legend>Año</legend>
+        <div className="row">
+          <NumField label="Desde" placeholder="Cualquiera" value={f.yearMin} onChange={(v) => set('yearMin', v)} />
+          <NumField label="Hasta" placeholder="Cualquiera" value={f.yearMax} onChange={(v) => set('yearMax', v)} />
+        </div>
+      </fieldset>
       <div className="row">
-        <NumField label="Precio desde (€)" placeholder="0" value={f.priceMin} onChange={(v) => set('priceMin', v)} />
-        <NumField label="Precio hasta (€)" placeholder="sin límite" value={f.priceMax} onChange={(v) => set('priceMax', v)} />
+        <NumField
+          label="Kilómetros máximos"
+          placeholder="Sin límite"
+          value={f.kmMax}
+          onChange={(v) => set('kmMax', v)}
+        />
       </div>
-      <div className="row">
-        <NumField label="Año desde" placeholder="2012" value={f.yearMin} onChange={(v) => set('yearMin', v)} />
-        <NumField label="Año hasta" placeholder="2025" value={f.yearMax} onChange={(v) => set('yearMax', v)} />
-      </div>
-      <div className="row">
-        <NumField label="Km máximos" placeholder="sin límite" value={f.kmMax} onChange={(v) => set('kmMax', v)} />
-      </div>
-      <Chips legend="Combustible" all={FUELS} selected={f.fuels} onChange={(v: Fuel[]) => set('fuels', v)} />
-      <Chips legend="Marca" all={makes} selected={f.makes} onChange={(v) => set('makes', v)} />
-      <Chips legend="Zona" all={regions} selected={f.regions} onChange={(v) => set('regions', v)} />
+      <Chips
+        legend="Combustible"
+        allWord="todos"
+        all={FUELS}
+        selected={f.fuels}
+        onChange={(v: Fuel[]) => set('fuels', v)}
+      />
+      <Chips legend="Marca" allWord="todas" all={makes} selected={f.makes} onChange={(v) => set('makes', v)} />
+      <Chips legend="Zona" allWord="todas" all={regions} selected={f.regions} onChange={(v) => set('regions', v)} />
       <div className="sticky-actions">
         <button type="button" className="btn btn-ghost" onClick={() => setF(emptyFilters())}>
           Quitar filtros

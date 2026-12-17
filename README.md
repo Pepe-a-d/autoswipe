@@ -13,9 +13,15 @@ Los coches son de ejemplo (inventados): no son anuncios de AutoScout24.
     npm test         # tests, una sola vez
     npm run build    # versión final en la carpeta dist/
 
+Con `npm run dev` abierto, añade `?estado=cargando` o `?estado=error` a la dirección para ver esas pantallas.
+En la app publicada no existe.
+
 ## Dónde está cada cosa
 
 - `src/data/source.ts` — fuente de datos (único sitio a cambiar para usar datos reales)
 - `src/ui/words.ts` — palabras grandes al arrastrar ("me lo quedo" / "paso")
+- `src/styles.css` — todo el diseño; arriba del todo, los colores, espacios y tiempos comunes
+- `src/components/Icons.tsx` — los iconos (una sola familia, trazo de 2 px)
+- `capturas/comparacion.html` — capturas de antes y después del repaso de diseño
 - `src/logic/wave.ts` — forma y animación de la ola
 - `src/components/Deck.tsx` — tarjeta, dedo y botones

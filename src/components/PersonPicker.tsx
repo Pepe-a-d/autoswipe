@@ -14,13 +14,14 @@ export function PersonPicker({ names, current, onPick, compact }: Props) {
     <div className={compact ? 'picker compact' : 'picker'}>
       {!compact && (
         <>
-          <h1 className="brand-big">AutoSwipe</h1>
-          <h2>¿Quién eres?</h2>
+          <p className="brand-big">AutoSwipe</p>
+          <h2 className="picker-title">¿Quién eres?</h2>
           <p className="muted">Cada persona tiene sus propios favoritos y gustos en este móvil.</p>
         </>
       )}
       {others.length > 0 && (
-        <div className="chips">
+        <div className="chips" role="group" aria-label="Personas de este móvil">
+          {!compact && <p className="field-label chips-label">Ya en este móvil</p>}
           {others.map((n) => (
             <button key={n} className="chip" onClick={() => onPick(n)}>
               {n}
@@ -36,9 +37,14 @@ export function PersonPicker({ names, current, onPick, compact }: Props) {
           setName('');
         }}
       >
+        <label className="field-label" htmlFor={compact ? 'pp-name-compact' : 'pp-name'}>
+          {compact ? 'Nombre de otra persona' : others.length ? 'O escribe un nombre nuevo' : 'Tu nombre'}
+        </label>
         <input
-          aria-label="Tu nombre"
-          placeholder={compact ? 'Otra persona…' : 'Tu nombre'}
+          id={compact ? 'pp-name-compact' : 'pp-name'}
+          autoComplete="given-name"
+          enterKeyHint="go"
+          placeholder="Por ejemplo, Lucía"
           value={name}
           maxLength={24}
           onChange={(e) => setName(e.target.value)}
